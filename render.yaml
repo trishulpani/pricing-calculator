@@ -1,0 +1,20 @@
+# Render Blueprint — optional one-click API deploy.
+# Set secrets in the Render dashboard (never commit them).
+services:
+  - type: web
+    name: pricing-calculator-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"
