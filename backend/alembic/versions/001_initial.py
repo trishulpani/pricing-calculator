@@ -4,14 +4,22 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "001_initial"
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
+document_status = postgresql.ENUM("draft", "finalized", name="document_status", create_type=False)
+discount_type = postgresql.ENUM("none", "percent", "fixed", name="discount_type", create_type=False)
+
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    postgresql.ENUM("draft", "finalized", name="document_status").create(bind, checkfirst=True)
+    postgresql.ENUM("none", "percent", "fixed", name="discount_type").create(bind, checkfirst=True)
+
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -20,11 +28,6 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
-
-    document_status = sa.Enum("draft", "finalized", name="document_status")
-    discount_type = sa.Enum("none", "percent", "fixed", name="discount_type")
-    document_status.create(op.get_bind(), checkfirst=True)
-    discount_type.create(op.get_bind(), checkfirst=True)
 
     op.create_table(
         "documents",
@@ -68,5 +71,6 @@ def downgrade() -> None:
     op.drop_table("documents")
     op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")
-    sa.Enum(name="discount_type").drop(op.get_bind(), checkfirst=True)
-    sa.Enum(name="document_status").drop(op.get_bind(), checkfirst=True)
+    bind = op.get_bind()
+    postgresql.ENUM(name="discount_type").drop(bind, checkfirst=True)
+    postgresql.ENUM(name="document_status").drop(bind, checkfirst=True)

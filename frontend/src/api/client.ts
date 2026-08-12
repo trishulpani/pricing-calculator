@@ -39,7 +39,15 @@ export async function api<T>(
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError(
+      0,
+      `Cannot reach API at ${API_BASE}. Is the backend running, and is CORS configured for this origin?`
+    );
+  }
   if (res.status === 204) return undefined as T;
 
   const contentType = res.headers.get("content-type") || "";
